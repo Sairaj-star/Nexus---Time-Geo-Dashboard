@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — Time & Geo Dashboard</title>
+<style>
+/* ===== FONTS ===== */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600&display=swap');
+
+/* ===== CSS VARIABLES ===== */
+:root {
+  --bg-primary: #050a14;
+  --bg-secondary: #080f1e;
+  --bg-card: rgba(10, 20, 40, 0.7);
+  --bg-card-hover: rgba(15, 30, 60, 0.85);
+  --border-color: rgba(0, 200, 255, 0.15);
+  --border-glow: rgba(0, 200, 255, 0.4);
+  --accent: #00c8ff;
+  --accent2: #0066ff;
+  --accent3: #7b2fff;
+  --text-primary: #e0f4ff;
+  --text-secondary: rgba(180, 220, 255, 0.6);
+  --text-muted: rgba(120, 160, 200, 0.4);
+  --danger: #ff3366;
+  --success: #00ff88;
+  --warning: #ffcc00;
+  --neon-glow: 0 0 10px rgba(0,200,255,0.5), 0 0 30px rgba(0,200,255,0.2);
+  --card-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --font-display: 'Orbitron', monospace;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+[data-theme="light"] {
+  --bg-primary: #e8f4fc;
+  --bg-secondary: #d0e8f5;
+  --bg-card: rgba(255,255,255,0.8);
+  --bg-card-hover: rgba(255,255,255,0.95);
+  --border-color: rgba(0,100,200,0.2);
+  --border-glow: rgba(0,100,200,0.5);
+  --accent: #0066cc;
+  --accent2: #0044aa;
+  --text-primary: #001833;
+  --text-secondary: rgba(0,50,100,0.7);
+  --text-muted: rgba(0,50,100,0.4);
+  --card-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+[data-theme="green"] {
+  --bg-primary: #020a02;
+  --bg-secondary: #030f03;
+  --bg-card: rgba(5,20,5,0.8);
+  --border-color: rgba(0,255,80,0.15);
+  --border-glow: rgba(0,255,80,0.5);
+  --accent: #00ff50;
+  --accent2: #00cc40;
+  --text-primary: #b0ffb0;
+  --text-secondary: rgba(100,220,100,0.6);
+  --neon-glow: 0 0 10px rgba(0,255,80,0.5), 0 0 30px rgba(0,255,80,0.2);
+}
+
+[data-theme="cyber"] {
+  --bg-primary: #0a0015;
+  --bg-secondary: #100020;
+  --bg-card: rgba(20,0,40,0.8);
+  --border-color: rgba(200,0,255,0.2);
+  --border-glow: rgba(200,0,255,0.5);
+  --accent: #cc00ff;
+  --accent2: #ff00cc;
+  --text-primary: #f0d0ff;
+  --neon-glow: 0 0 10px rgba(200,0,255,0.5), 0 0 30px rgba(200,0,255,0.2);
+}
+
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.4s, color 0.4s;
+}
+
+/* Animated background grid */
+body::before {
+  content:'';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+/* ===== HEADER ===== */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(5,10,20,0.9);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--neon-glow);
+  letter-spacing: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-dot {
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: var(--neon-glow);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+.header-time {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+
+.header-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 10px rgba(0,200,255,0.2);
+  transform: translateY(-1px);
+}
+.btn.active, .btn-accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-primary);
+}
+.btn-danger { border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger); color: white; }
+.btn-success { border-color: var(--success); color: var(--success); }
+.btn-success:hover { background: var(--success); color: #000; }
+.btn-sm { padding: 5px 10px; font-size: 0.65rem; }
+.btn-icon { padding: 8px; font-size: 1rem; }
+
+/* ===== NAV TABS ===== */
+.nav-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  padding: 12px 24px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 60px;
+  z-index: 99;
+}
+.nav-tabs::-webkit-scrollbar { height: 3px; }
+.nav-tab {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.nav-tab:hover { color: var(--accent); border-color: var(--border-color); }
+.nav-tab.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(0,200,255,0.08);
+  box-shadow: var(--neon-glow);
+}
+
+/* ===== MAIN CONTENT ===== */
+.main { padding: 24px; max-width: 1600px; margin: 0 auto; position: relative; z-index: 1; }
+
+/* ===== SECTION ===== */
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-title::before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 18px;
+  background: var(--accent);
+  border-radius: 2px;
+  box-shadow: var(--neon-glow);
+}
+
+/* ===== GRID LAYOUTS ===== */
+.grid { display: grid; gap: 16px; }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+/* ===== CARD ===== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 20px;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--card-shadow);
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content:'';
+  position: absolute;
+  top:0; left:0; right:0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.card:hover { border-color: var(--border-glow); box-shadow: 0 0 20px rgba(0,200,255,0.1); }
+.card:hover::before { opacity: 1; }
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ===== DATA ROWS ===== */
+.data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.9rem;
+}
+.data-row:last-child { border-bottom: none; }
+.data-label { color: var(--text-secondary); font-size: 0.85rem; }
+.data-value {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+/* ===== DIGITAL CLOCK ===== */
+.digital-clock-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--neon-glow);
+  letter-spacing: 4px;
+  text-align: center;
+  line-height: 1;
+  margin: 10px 0;
+}
+.digital-ms {
+  font-family: var(--font-mono);
+  font-size: clamp(1rem, 3vw, 1.8rem);
+  color: var(--accent2);
+  text-align: center;
+  opacity: 0.8;
+  letter-spacing: 4px;
+}
+.digital-date {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--text-secondary);
+  text-align: center;
+  letter-spacing: 2px;
+  margin-top: 8px;
+}
+.ampm-badge {
+  display: inline-block;
+  font-size: 1rem;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 2px 10px;
+  border-radius: 4px;
+  margin-left: 10px;
+  vertical-align: super;
+}
+
+/* ===== ANALOG CLOCK ===== */
+.analog-wrapper { display: flex; justify-content: center; padding: 10px 0; }
+.analog-clock {
+  position: relative;
+  width: clamp(160px, 40vw, 220px);
+  height: clamp(160px, 40vw, 220px);
+}
+.clock-svg { width: 100%; height: 100%; }
+
+/* ===== TIMEZONE CLOCKS ===== */
+.tz-card {
+  text-align: center;
+  padding: 14px;
+}
+.tz-name {
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.tz-time {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  color: var(--accent);
+  text-shadow: var(--neon-glow);
+}
+.tz-date { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+.day-night-indicator {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.day-indicator { background: #ffcc00; box-shadow: 0 0 8px #ffcc00; }
+.night-indicator { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+/* ===== COMPASS ===== */
+.compass-wrapper { display: flex; justify-content: center; padding: 10px 0; }
+.compass-svg-wrap {
+  position: relative;
+  width: clamp(160px, 40vw, 220px);
+  height: clamp(160px, 40vw, 220px);
+}
+.compass-svg { width: 100%; height: 100%; }
+.compass-angle {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--accent);
+  text-align: center;
+  text-shadow: var(--neon-glow);
+  margin: 8px 0;
+}
+.compass-dir {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--text-secondary);
+  text-align: center;
+  letter-spacing: 3px;
+}
+
+/* ===== BATTERY ===== */
+.battery-visual {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0;
+}
+.battery-shell {
+  width: 80px;
+  height: 36px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  position: relative;
+  overflow: visible;
+}
+.battery-shell::after {
+  content:'';
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 16px;
+  background: var(--accent);
+  border-radius: 0 3px 3px 0;
+}
+.battery-fill {
+  height: 100%;
+  background: var(--success);
+  border-radius: 4px;
+  transition: width 0.5s;
+}
+.battery-fill.charging { animation: batteryPulse 1.5s ease-in-out infinite; }
+.battery-fill.low { background: var(--danger); }
+@keyframes batteryPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.battery-pct {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--accent);
+}
+
+/* ===== PROGRESS RING ===== */
+.progress-ring-wrap { display: flex; justify-content: center; align-items: center; position: relative; }
+.progress-ring-svg { transform: rotate(-90deg); }
+.progress-ring-text {
+  position: absolute;
+  text-align: center;
+  font-family: var(--font-display);
+}
+
+/* ===== STOPWATCH ===== */
+.stopwatch-display {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-align: center;
+  text-shadow: var(--neon-glow);
+  letter-spacing: 3px;
+  margin: 16px 0;
+}
+.lap-list {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 12px;
+}
+.lap-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-color);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+.lap-item:nth-child(even) { background: rgba(0,200,255,0.03); }
+
+/* ===== COUNTDOWN ===== */
+.countdown-display {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-align: center;
+  text-shadow: var(--neon-glow);
+  letter-spacing: 4px;
+}
+.countdown-done { color: var(--danger); animation: alarmFlash 0.5s ease infinite alternate; }
+@keyframes alarmFlash { to { text-shadow: 0 0 30px var(--danger); } }
+.countdown-inputs { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 12px 0; }
+.time-input {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  width: 60px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  text-align: center;
+}
+.time-input:focus { outline: none; border-color: var(--accent); }
+.time-sep { color: var(--accent); font-size: 1.4rem; font-weight: bold; }
+
+/* ===== POMODORO ===== */
+.pomodoro-mode {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.pomodoro-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-align: center;
+  text-shadow: var(--neon-glow);
+  letter-spacing: 4px;
+}
+.session-dots { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+.session-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  transition: all 0.3s;
+}
+.session-dot.filled { background: var(--accent); box-shadow: var(--neon-glow); }
+
+/* ===== ALARM ===== */
+.alarm-list { margin-top: 12px; }
+.alarm-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  transition: border-color 0.2s;
+}
+.alarm-item.active { border-color: var(--accent); }
+.alarm-item.ringing { border-color: var(--danger); animation: alarmRing 0.3s ease infinite alternate; }
+@keyframes alarmRing { to { background: rgba(255,51,102,0.1); } }
+.alarm-time { font-family: var(--font-display); font-size: 1.3rem; color: var(--accent); font-weight: 700; flex: 1; }
+.alarm-label { font-size: 0.8rem; color: var(--text-secondary); }
+.toggle-switch {
+  width: 40px; height: 22px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.toggle-switch::after {
+  content:'';
+  position: absolute;
+  left: 2px; top: 2px;
+  width: 16px; height: 16px;
+  background: var(--text-muted);
+  border-radius: 50%;
+  transition: all 0.3s;
+}
+.toggle-switch.on { background: var(--accent); border-color: var(--accent); }
+.toggle-switch.on::after { left: 20px; background: white; }
+.alarm-add { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.text-input {
+  font-family: var(--font-mono);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  flex: 1;
+  min-width: 100px;
+}
+.text-input:focus { outline: none; border-color: var(--accent); }
+
+/* ===== CALENDAR ===== */
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.cal-month {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-header-cell {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  padding: 6px 0;
+}
+.cal-cell {
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.cal-cell:hover { border-color: var(--border-color); color: var(--text-primary); }
+.cal-cell.today { border-color: var(--accent); color: var(--accent); background: rgba(0,200,255,0.1); font-weight: bold; }
+.cal-cell.other-month { opacity: 0.3; }
+.cal-cell.holiday { color: var(--warning); }
+.cal-week-num {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ===== LOCATION ===== */
+.location-status {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+.location-status.ok { border-color: var(--success); color: var(--success); }
+.location-status.err { border-color: var(--danger); color: var(--danger); }
+.location-status.pending { border-color: var(--warning); color: var(--warning); animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.coord-display {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--accent);
+  letter-spacing: 2px;
+  margin: 4px 0;
+}
+
+/* ===== GPS TRACK ===== */
+.gps-canvas-wrap {
+  width: 100%;
+  height: 200px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin: 12px 0;
+  position: relative;
+}
+.gps-canvas { width: 100%; height: 100%; }
+.no-gps-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* ===== MOON ===== */
+.moon-emoji {
+  font-size: 4rem;
+  text-align: center;
+  margin: 10px 0;
+  filter: drop-shadow(0 0 20px rgba(200,200,255,0.5));
+}
+
+/* ===== SCREEN INFO ===== */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  border: 1px solid;
+}
+.status-badge.online { border-color: var(--success); color: var(--success); }
+.status-badge.offline { border-color: var(--danger); color: var(--danger); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status-dot.pulse { animation: pulse 1.5s ease-in-out infinite; }
+
+/* ===== NETWORK INDICATOR ===== */
+.network-bar {
+  height: 8px;
+  background: var(--bg-secondary);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.network-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  border-radius: 4px;
+  transition: width 0.5s;
+}
+
+/* ===== SETTINGS ===== */
+.settings-group { margin-bottom: 20px; }
+.settings-label {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.settings-key {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+.range-input {
+  -webkit-appearance: none;
+  width: 120px;
+  height: 4px;
+  background: var(--bg-secondary);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--neon-glow);
+}
+.select-input {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.select-input:focus { outline: none; border-color: var(--accent); }
+
+/* ===== STATS ===== */
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--neon-glow);
+}
+.stat-label { font-size: 0.75rem; color: var(--text-secondary); letter-spacing: 1px; }
+
+/* ===== NOTIFICATION TOAST ===== */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+.toast {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  backdrop-filter: blur(20px);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  box-shadow: var(--neon-glow);
+  animation: toastIn 0.3s ease;
+  cursor: pointer;
+}
+@keyframes toastIn { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+.toast-title { font-family: var(--font-display); font-size: 0.7rem; letter-spacing: 2px; color: var(--accent); margin-bottom: 4px; }
+
+/* ===== FULLSCREEN MODE ===== */
+.fullscreen-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg-primary);
+  z-index: 9998;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.3s ease;
+}
+.fullscreen-overlay.visible { display: flex; }
+.fullscreen-clock {
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 15vw, 12rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--neon-glow);
+  letter-spacing: 8px;
+  line-height: 1;
+}
+.fullscreen-date {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 3vw, 2rem);
+  color: var(--text-secondary);
+  letter-spacing: 4px;
+  margin-top: 16px;
+}
+.fullscreen-exit {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+}
+
+/* ===== SHORTCUT HELP ===== */
+.shortcuts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+.shortcut-key {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.shortcut-desc { font-size: 0.85rem; color: var(--text-secondary); }
+
+/* ===== EXPORT BUTTON ROW ===== */
+.export-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* ===== THEMES GRID ===== */
+.themes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.theme-card {
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+}
+.theme-card:hover { transform: translateY(-2px); }
+.theme-card.selected { border-color: var(--accent); }
+.theme-dark { background: #050a14; color: #00c8ff; border-color: rgba(0,200,255,0.2); }
+.theme-light { background: #e8f4fc; color: #0066cc; border-color: rgba(0,100,200,0.2); }
+.theme-green { background: #020a02; color: #00ff50; border-color: rgba(0,255,80,0.2); }
+.theme-cyber { background: #0a0015; color: #cc00ff; border-color: rgba(200,0,255,0.2); }
+.theme-swatch { width: 40px; height: 40px; border-radius: 50%; margin: 0 auto 8px; }
+
+/* ===== GAUGE ===== */
+.gauge-wrap { display: flex; justify-content: center; }
+
+/* ===== WEATHER PLACEHOLDER ===== */
+.weather-notice {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+}
+.weather-notice .icon { font-size: 3rem; margin-bottom: 12px; }
+.weather-notice h3 { font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 3px; color: var(--text-secondary); margin-bottom: 8px; }
+.weather-notice p { font-size: 0.85rem; line-height: 1.6; }
+
+/* ===== BUTTONS ROW ===== */
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; justify-content: center; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 600px) {
+  .header { padding: 10px 16px; }
+  .main { padding: 16px; }
+  .nav-tabs { padding: 10px 16px; }
+  .logo { font-size: 1rem; }
+}
+
+/* ===== NEON CARD EFFECTS ===== */
+.card-neon-blue { box-shadow: 0 0 20px rgba(0,200,255,0.1), inset 0 0 20px rgba(0,200,255,0.02); }
+.card-neon-purple { box-shadow: 0 0 20px rgba(123,47,255,0.1), inset 0 0 20px rgba(123,47,255,0.02); }
+.card-neon-green { box-shadow: 0 0 20px rgba(0,255,136,0.1), inset 0 0 20px rgba(0,255,136,0.02); }
+
+/* High contrast */
+[data-hc="true"] {
+  --bg-card: #000;
+  --text-primary: #fff;
+  --text-secondary: #ccc;
+  --border-color: #fff;
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- FULLSCREEN OVERLAY -->
+<div class="fullscreen-overlay" id="fullscreenOverlay">
+  <div class="fullscreen-clock" id="fsClock">00:00:00</div>
+  <div class="fullscreen-date" id="fsDate"></div>
+  <div class="analog-wrapper" style="margin-top:30px">
+    <div class="analog-clock" style="width:200px;height:200px"><svg class="clock-svg" id="fsAnalog" viewBox="0 0 200 200"></svg></div>
+  </div>
+  <button class="btn btn-icon fullscreen-exit" onclick="exitFullscreen()">✕ EXIT</button>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo"><div class="logo-dot"></div>NEXUS</div>
+  <div class="header-time" id="headerTime">--:--:--</div>
+  <div class="header-controls">
+    <button class="btn btn-sm" onclick="toggleTheme('dark')" title="Dark">◉</button>
+    <button class="btn btn-sm" onclick="toggleTheme('light')" title="Light">☀</button>
+    <button class="btn btn-sm" onclick="toggleTheme('green')" title="Terminal">⬡</button>
+    <button class="btn btn-sm" onclick="toggleTheme('cyber')" title="Cyber">✦</button>
+    <button class="btn btn-sm" onclick="enterFullscreen()" title="Fullscreen">⛶</button>
+    <button class="btn btn-sm" onclick="toggleHC()" title="High Contrast">◈</button>
+    <button class="btn btn-sm" onclick="requestNotificationPermission()" title="Notifications">🔔</button>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="showSection('clock')">CLOCK</button>
+  <button class="nav-tab" onclick="showSection('location')">LOCATION</button>
+  <button class="nav-tab" onclick="showSection('sensors')">SENSORS</button>
+  <button class="nav-tab" onclick="showSection('timers')">TIMERS</button>
+  <button class="nav-tab" onclick="showSection('alarms')">ALARMS</button>
+  <button class="nav-tab" onclick="showSection('calendar')">CALENDAR</button>
+  <button class="nav-tab" onclick="showSection('world')">WORLD</button>
+  <button class="nav-tab" onclick="showSection('astro')">ASTRO</button>
+  <button class="nav-tab" onclick="showSection('system')">SYSTEM</button>
+  <button class="nav-tab" onclick="showSection('gps')">GPS</button>
+  <button class="nav-tab" onclick="showSection('stats')">STATS</button>
+  <button class="nav-tab" onclick="showSection('settings')">SETTINGS</button>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ==================== CLOCK SECTION ==================== -->
+<section class="section active" id="section-clock">
+  <div class="section-title">CHRONOGRAPH</div>
+  <div class="grid grid-2">
+
+    <!-- Digital Clock -->
+    <div class="card card-neon-blue" style="grid-column: span 2">
+      <div class="card-title">DIGITAL CLOCK
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm" id="fmtBtn" onclick="toggle12h()">12H</button>
+          <button class="btn btn-sm" id="msBtn" onclick="toggleMs()">MS</button>
+        </div>
+      </div>
+      <div class="digital-clock-display" id="digitalClock">
+        00:00:00<span class="ampm-badge" id="ampmBadge">AM</span>
+      </div>
+      <div class="digital-ms" id="digitalMs">·000</div>
+      <div class="digital-date" id="digitalDate">LOADING...</div>
+    </div>
+
+    <!-- Analog Clock -->
+    <div class="card">
+      <div class="card-title">ANALOG CLOCK</div>
+      <div class="analog-wrapper">
+        <div class="analog-clock">
+          <svg class="clock-svg" id="analogSvg" viewBox="0 0 200 200"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date Info -->
+    <div class="card">
+      <div class="card-title">DATE INFORMATION</div>
+      <div class="data-row"><span class="data-label">Day</span><span class="data-value" id="dayName">—</span></div>
+      <div class="data-row"><span class="data-label">Date</span><span class="data-value" id="fullDate">—</span></div>
+      <div class="data-row"><span class="data-label">Month</span><span class="data-value" id="monthName">—</span></div>
+      <div class="data-row"><span class="data-label">Year</span><span class="data-value" id="yearNum">—</span></div>
+      <div class="data-row"><span class="data-label">Day of Year</span><span class="data-value" id="dayOfYear">—</span></div>
+      <div class="data-row"><span class="data-label">Week #</span><span class="data-value" id="weekNum">—</span></div>
+      <div class="data-row"><span class="data-label">Leap Year</span><span class="data-value" id="leapYear">—</span></div>
+    </div>
+
+    <!-- Time Info -->
+    <div class="card">
+      <div class="card-title">TIME INFORMATION</div>
+      <div class="data-row"><span class="data-label">UTC</span><span class="data-value" id="utcTime">—</span></div>
+      <div class="data-row"><span class="data-label">Unix Stamp</span><span class="data-value" id="unixStamp">—</span></div>
+      <div class="data-row"><span class="data-label">Timezone</span><span class="data-value" id="tzName">—</span></div>
+      <div class="data-row"><span class="data-label">GMT Offset</span><span class="data-value" id="gmtOffset">—</span></div>
+      <div class="data-row"><span class="data-label">Session Up</span><span class="data-value" id="sessionUp">—</span></div>
+    </div>
+
+    <!-- Timezone Clocks -->
+    <div class="card" style="grid-column: span 2">
+      <div class="card-title">MULTI-TIMEZONE</div>
+      <div class="grid grid-3" id="tzGrid"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================== LOCATION SECTION ==================== -->
+<section class="section" id="section-location">
+  <div class="section-title">GEOLOCATION</div>
+  <div class="grid grid-2">
+
+    <div class="card">
+      <div class="card-title">COORDINATES</div>
+      <div class="location-status pending" id="locStatus">AWAITING PERMISSION...</div>
+      <div class="data-row"><span class="data-label">Latitude</span><span class="data-value coord-display" id="locLat">—</span></div>
+      <div class="data-row"><span class="data-label">Longitude</span><span class="data-value coord-display" id="locLon">—</span></div>
+      <div class="data-row"><span class="data-label">Accuracy</span><span class="data-value" id="locAcc">—</span></div>
+      <div class="data-row"><span class="data-label">Altitude</span><span class="data-value" id="locAlt">—</span></div>
+      <div class="data-row"><span class="data-label">Alt Accuracy</span><span class="data-value" id="locAltAcc">—</span></div>
+      <div class="data-row"><span class="data-label">Speed</span><span class="data-value" id="locSpeed">—</span></div>
+      <div class="data-row"><span class="data-label">Heading</span><span class="data-value" id="locHeading">—</span></div>
+      <div class="data-row"><span class="data-label">Last Update</span><span class="data-value" id="locTimestamp">—</span></div>
+      <div class="btn-row">
+        <button class="btn btn-success btn-sm" onclick="startTracking()">▶ START</button>
+        <button class="btn btn-danger btn-sm" onclick="stopTracking()">■ STOP</button>
+        <button class="btn btn-sm" onclick="refreshLocation()">↺ REFRESH</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">MINI MAP</div>
+      <div style="background:var(--bg-secondary);border-radius:var(--radius-sm);padding:20px;text-align:center;color:var(--text-muted);font-family:var(--font-mono);font-size:0.8rem;margin-bottom:12px">
+        📍 Map requires external API<br>Coordinates shown numerically
+      </div>
+      <div class="data-row"><span class="data-label">DMS Lat</span><span class="data-value" id="dmsLat">—</span></div>
+      <div class="data-row"><span class="data-label">DMS Lon</span><span class="data-value" id="dmsLon">—</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================== SENSORS SECTION ==================== -->
+<section class="section" id="section-sensors">
+  <div class="section-title">DEVICE SENSORS</div>
+  <div class="grid grid-2">
+
+    <!-- Compass -->
+    <div class="card">
+      <div class="card-title">COMPASS & ORIENTATION</div>
+      <div class="compass-wrapper">
+        <div class="compass-svg-wrap">
+          <svg class="compass-svg" id="compassSvg" viewBox="0 0 200 200"></svg>
+        </div>
+      </div>
+      <div class="compass-angle" id="compassAngle">0°</div>
+      <div class="compass-dir" id="compassDir">NORTH</div>
+      <div class="data-row" style="margin-top:12px"><span class="data-label">Alpha (Z)</span><span class="data-value" id="oriAlpha">—</span></div>
+      <div class="data-row"><span class="data-label">Beta (X)</span><span class="data-value" id="oriBeta">—</span></div>
+      <div class="data-row"><span class="data-label">Gamma (Y)</span><span class="data-value" id="oriGamma">—</span></div>
+      <div class="data-row"><span class="data-label">Status</span><span class="data-value" id="oriStatus">Requesting...</span></div>
+    </div>
+
+    <!-- Battery -->
+    <div class="card">
+      <div class="card-title">BATTERY</div>
+      <div class="battery-visual">
+        <div class="battery-shell" id="batteryShell">
+          <div class="battery-fill" id="batteryFill" style="width:0%"></div>
+        </div>
+        <div class="battery-pct" id="batteryPct">--%</div>
+        <div id="chargingIcon" style="font-size:1.5rem">⚡</div>
+      </div>
+      <div class="data-row"><span class="data-label">Level</span><span class="data-value" id="batLevel">—</span></div>
+      <div class="data-row"><span class="data-label">Charging</span><span class="data-value" id="batCharging">—</span></div>
+      <div class="data-row"><span class="data-label">Charge Time</span><span class="data-value" id="batChargeTime">—</span></div>
+      <div class="data-row"><span class="data-label">Discharge Time</span><span class="data-value" id="batDischargeTime">—</span></div>
+      <div id="batteryWarning" style="display:none;margin-top:12px;padding:8px;border:1px solid var(--danger);border-radius:var(--radius-sm);color:var(--danger);font-family:var(--font-mono);font-size:0.8rem;text-align:center">
+        ⚠ LOW BATTERY
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================== TIMERS SECTION ==================== -->
+<section class="section" id="section-timers">
+  <div class="section-title">TIMERS & STOPWATCH</div>
+  <div class="grid grid-3">
+
+    <!-- Stopwatch -->
+    <div class="card card-neon-blue">
+      <div class="card-title">STOPWATCH</div>
+      <div class="stopwatch-display" id="swDisplay">00:00:00.000</div>
+      <div class="btn-row">
+        <button class="btn btn-success btn-sm" id="swStartBtn" onclick="swStart()">▶</button>
+        <button class="btn btn-sm" onclick="swLap()" id="swLapBtn" disabled>LAP</button>
+        <button class="btn btn-danger btn-sm" onclick="swReset()">↺</button>
+      </div>
+      <div class="lap-list" id="lapList"></div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-sm" onclick="exportLaps('txt')">TXT</button>
+        <button class="btn btn-sm" onclick="exportLaps('json')">JSON</button>
+        <button class="btn btn-sm" onclick="exportLaps('csv')">CSV</button>
+      </div>
+    </div>
+
+    <!-- Countdown -->
+    <div class="card card-neon-purple">
+      <div class="card-title">COUNTDOWN TIMER</div>
+      <div style="display:flex;justify-content:center;margin:10px 0">
+        <svg id="cdRingSvg" width="120" height="120" viewBox="0 0 120 120" style="transform:rotate(-90deg)">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(0,200,255,0.1)" stroke-width="8"/>
+          <circle id="cdRingFill" cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="8" stroke-dasharray="327" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="countdown-display" id="cdDisplay">00:00:00</div>
+      <div class="countdown-inputs">
+        <input class="time-input" type="number" id="cdH" min="0" max="99" value="0" placeholder="HH">
+        <span class="time-sep">:</span>
+        <input class="time-input" type="number" id="cdM" min="0" max="59" value="5" placeholder="MM">
+        <span class="time-sep">:</span>
+        <input class="time-input" type="number" id="cdS" min="0" max="59" value="0" placeholder="SS">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-success btn-sm" id="cdStartBtn" onclick="cdStart()">▶</button>
+        <button class="btn btn-sm" onclick="cdPause()" id="cdPauseBtn" disabled>⏸</button>
+        <button class="btn btn-danger btn-sm" onclick="cdReset()">↺</button>
+      </div>
+    </div>
+
+    <!-- Pomodoro -->
+    <div class="card card-neon-green">
+      <div class="card-title">POMODORO</div>
+      <div class="pomodoro-mode" id="pomMode">WORK SESSION</div>
+      <div style="display:flex;justify-content:center;margin:10px 0;position:relative">
+        <svg id="pomRingSvg" width="120" height="120" viewBox="0 0 120 120" style="transform:rotate(-90deg)">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(0,255,136,0.1)" stroke-width="8"/>
+          <circle id="pomRingFill" cx="60" cy="60" r="52" fill="none" stroke="var(--success)" stroke-width="8" stroke-dasharray="327" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+          <div class="pomodoro-display" id="pomDisplay">25:00</div>
+        </div>
+      </div>
+      <div class="session-dots" id="sessionDots"></div>
+      <div class="btn-row">
+        <button class="btn btn-success btn-sm" id="pomStartBtn" onclick="pomStart()">▶</button>
+        <button class="btn btn-sm" onclick="pomPause()" id="pomPauseBtn" disabled>⏸</button>
+        <button class="btn btn-danger btn-sm" onclick="pomReset()">↺</button>
+        <button class="btn btn-sm" onclick="pomSkip()">⏭</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <div style="font-size:0.75rem;color:var(--text-secondary)">Work:<input class="time-input" id="pomWorkDur" type="number" value="25" min="1" max="60" style="width:45px;margin-left:4px"> min</div>
+        <div style="font-size:0.75rem;color:var(--text-secondary)">Break:<input class="time-input" id="pomBreakDur" type="number" value="5" min="1" max="30" style="width:45px;margin-left:4px"> min</div>
+      </div>
+      <div class="data-row"><span class="data-label">Sessions</span><span class="data-value" id="pomSessions">0</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================== ALARMS SECTION ==================== -->
+<section class="section" id="section-alarms">
+  <div class="section-title">ALARM CLOCK</div>
+  <div class="grid grid-2">
+    <div class="card" style="grid-column:span 2">
+      <div class="card-title">ADD ALARM</div>
+      <div class="alarm-add">
+        <input class="time-input" type="time" id="alarmTime" style="width:auto;flex:none">
+        <input class="text-input" type="text" id="alarmLabel" placeholder="Label (optional)" style="max-width:200px">
+        <button class="btn btn-success btn-sm" onclick="addAlarm()">+ ADD ALARM</button>
+      </div>
+      <div style="margin-bottom:8px">
+        <label style="font-size:0.8rem;color:var(--text-secondary);margin-right:8px">Volume:</label>
+        <input type="range" id="alarmVolume" class="range-input" min="0" max="1" step="0.1" value="0.5">
+      </div>
+      <div class="alarm-list" id="alarmList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CALENDAR SECTION ==================== -->
+<section class="section" id="section-calendar">
+  <div class="section-title">CALENDAR</div>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="calendar-header">
+        <button class="btn btn-sm" onclick="calPrev()">◀</button>
+        <div class="cal-month" id="calMonthLabel">—</div>
+        <button class="btn btn-sm" onclick="calNext()">▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">HOLIDAYS (India)</div>
+      <div id="holidayList" style="font-size:0.85rem;line-height:1.8"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== WORLD CLOCKS ==================== -->
+<section class="section" id="section-world">
+  <div class="section-title">WORLD CLOCKS</div>
+  <div class="grid grid-4" id="worldGrid"></div>
+</section>
+
+<!-- ==================== ASTRO SECTION ==================== -->
+<section class="section" id="section-astro">
+  <div class="section-title">ASTRONOMICAL DATA</div>
+  <div class="grid grid-2">
+
+    <div class="card">
+      <div class="card-title">🌙 MOON</div>
+      <div class="moon-emoji" id="moonEmoji">🌑</div>
+      <div style="text-align:center;font-family:var(--font-display);font-size:1rem;color:var(--text-secondary);letter-spacing:2px;margin-bottom:12px" id="moonPhaseName">NEW MOON</div>
+      <div class="data-row"><span class="data-label">Moon Age</span><span class="data-value" id="moonAge">—</span></div>
+      <div class="data-row"><span class="data-label">Illumination</span><span class="data-value" id="moonIllum">—</span></div>
+      <div class="data-row"><span class="data-label">Phase Index</span><span class="data-value" id="moonPhaseIdx">—</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">☀ SUN</div>
+      <div class="moon-emoji" style="font-size:3rem" id="sunIcon">☀️</div>
+      <div class="data-row"><span class="data-label">Sunrise</span><span class="data-value" id="sunRise">Needs location</span></div>
+      <div class="data-row"><span class="data-label">Sunset</span><span class="data-value" id="sunSet">Needs location</span></div>
+      <div class="data-row"><span class="data-label">Day Length</span><span class="data-value" id="dayLength">—</span></div>
+      <div class="data-row"><span class="data-label">Solar Noon</span><span class="data-value" id="solarNoon">—</span></div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:12px;font-family:var(--font-mono)">Estimated calculations based on location</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🌦 WEATHER</div>
+      <div class="weather-notice">
+        <div class="icon">🌡️</div>
+        <h3>WEATHER UNAVAILABLE</h3>
+        <p>Temperature and weather data require an external API (e.g. OpenWeatherMap). This dashboard operates entirely offline without API calls. Please use a weather service directly.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================== SYSTEM SECTION ==================== -->
+<section class="section" id="section-system">
+  <div class="section-title">SYSTEM & NETWORK</div>
+  <div class="grid grid-2">
+
+    <div class="card">
+      <div class="card-title">SCREEN & DISPLAY</div>
+      <div class="data-row"><span class="data-label">Screen</span><span class="data-value" id="screenSize">—</span></div>
+      <div class="data-row"><span class="data-label">Window</span><span class="data-value" id="windowSize">—</span></div>
+      <div class="data-row"><span class="data-label">Pixel Ratio</span><span class="data-value" id="pixelRatio">—</span></div>
+      <div class="data-row"><span class="data-label">Color Depth</span><span class="data-value" id="colorDepth">—</span></div>
+      <div class="data-row"><span class="data-label">Online</span><span class="data-value" id="onlineStatus">—</span></div>
+      <div class="data-row"><span class="data-label">Language</span><span class="data-value" id="browserLang">—</span></div>
+      <div class="data-row"><span class="data-label">Platform</span><span class="data-value" id="sysPlatform">—</span></div>
+      <div class="data-row"><span class="data-label">Cookies</span><span class="data-value" id="cookiesEnabled">—</span></div>
+      <div style="margin-top:12px;word-break:break-all;font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted)" id="userAgent"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">NETWORK</div>
+      <div class="data-row"><span class="data-label">Type</span><span class="data-value" id="netType">—</span></div>
+      <div class="data-row"><span class="data-label">Downlink</span><span class="data-value" id="netDownlink">—</span></div>
+      <div class="data-row"><span class="data-label">RTT</span><span class="data-value" id="netRTT">—</span></div>
+      <div class="data-row"><span class="data-label">Save Data</span><span class="data-value" id="netSaveData">—</span></div>
+      <div style="margin-top:16px">
+        <div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:6px">Downlink Speed</div>
+        <div class="network-bar"><div class="network-bar-fill" id="netBar" style="width:0%"></div></div>
+      </div>
+      <div id="onlineBanner" style="display:none;margin-top:12px;padding:8px;border:1px solid var(--danger);border-radius:var(--radius-sm);color:var(--danger);text-align:center;font-family:var(--font-mono);font-size:0.8rem">
+        ⚠ OFFLINE
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================== GPS TRACKING ==================== -->
+<section class="section" id="section-gps">
+  <div class="section-title">GPS PATH TRACKING</div>
+  <div class="grid grid-2">
+    <div class="card" style="grid-column:span 2">
+      <div class="card-title">PATH RECORDER</div>
+      <div class="btn-row">
+        <button class="btn btn-success btn-sm" onclick="startGPS()">▶ RECORD</button>
+        <button class="btn btn-danger btn-sm" onclick="stopGPS()">■ STOP</button>
+        <button class="btn btn-sm" onclick="clearGPS()">✕ CLEAR</button>
+        <button class="btn btn-sm" onclick="exportGPS('txt')">TXT</button>
+        <button class="btn btn-sm" onclick="exportGPS('json')">JSON</button>
+        <button class="btn btn-sm" onclick="exportGPS('csv')">CSV</button>
+      </div>
+      <div class="gps-canvas-wrap">
+        <canvas class="gps-canvas" id="gpsCanvas"></canvas>
+        <div class="no-gps-msg" id="noGpsMsg">No path data yet. Start recording to track movement.</div>
+      </div>
+      <div class="grid grid-4" style="margin-top:12px">
+        <div class="card" style="text-align:center;padding:12px">
+          <div class="stat-value" id="gpsPoints">0</div>
+          <div class="stat-label">POINTS</div>
+        </div>
+        <div class="card" style="text-align:center;padding:12px">
+          <div class="stat-value" id="gpsDist">0m</div>
+          <div class="stat-label">DISTANCE</div>
+        </div>
+        <div class="card" style="text-align:center;padding:12px">
+          <div class="stat-value" id="gpsStatus">IDLE</div>
+          <div class="stat-label">STATUS</div>
+        </div>
+        <div class="card" style="text-align:center;padding:12px">
+          <div class="stat-value" id="gpsDuration">0s</div>
+          <div class="stat-label">DURATION</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== STATS SECTION ==================== -->
+<section class="section" id="section-stats">
+  <div class="section-title">STATISTICS</div>
+  <div class="grid grid-4">
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statUptime">0s</div>
+      <div class="stat-label">UPTIME</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statAlarms">0</div>
+      <div class="stat-label">ALARMS</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statLaps">0</div>
+      <div class="stat-label">LAPS</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statGPS">0</div>
+      <div class="stat-label">GPS PTS</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statFPS">0</div>
+      <div class="stat-label">FPS</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statMem">N/A</div>
+      <div class="stat-label">MEM (MB)</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statPom">0</div>
+      <div class="stat-label">POMODOROS</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="stat-value" id="statSessions">0</div>
+      <div class="stat-label">SESSION #</div>
+    </div>
+  </div>
+  <div style="margin-top:16px">
+    <div class="card">
+      <div class="card-title">DATA EXPORT</div>
+      <div class="btn-row">
+        <button class="btn" onclick="exportAll('txt')">EXPORT ALL TXT</button>
+        <button class="btn" onclick="exportAll('json')">EXPORT ALL JSON</button>
+        <button class="btn" onclick="exportAll('csv')">EXPORT ALL CSV</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SETTINGS SECTION ==================== -->
+<section class="section" id="section-settings">
+  <div class="section-title">SETTINGS</div>
+  <div class="grid grid-2">
+
+    <div class="card">
+      <div class="card-title">THEME</div>
+      <div class="themes-grid">
+        <div class="theme-card theme-dark" onclick="toggleTheme('dark')">
+          <div class="theme-swatch" style="background:linear-gradient(135deg,#050a14,#00c8ff)"></div>
+          DARK CYBER
+        </div>
+        <div class="theme-card theme-light" onclick="toggleTheme('light')">
+          <div class="theme-swatch" style="background:linear-gradient(135deg,#e8f4fc,#0066cc)"></div>
+          LIGHT
+        </div>
+        <div class="theme-card theme-green" onclick="toggleTheme('green')">
+          <div class="theme-swatch" style="background:linear-gradient(135deg,#020a02,#00ff50)"></div>
+          TERMINAL
+        </div>
+        <div class="theme-card theme-cyber" onclick="toggleTheme('cyber')">
+          <div class="theme-swatch" style="background:linear-gradient(135deg,#0a0015,#cc00ff)"></div>
+          NEON PURPLE
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">DISPLAY</div>
+      <div class="settings-row">
+        <span class="settings-key">Clock Format</span>
+        <select class="select-input" id="settFmt" onchange="applySettings()">
+          <option value="12">12 Hour</option>
+          <option value="24">24 Hour</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">Show Seconds</span>
+        <div class="toggle-switch on" id="settSeconds" onclick="toggleSetting('seconds')"></div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">Show Milliseconds</span>
+        <div class="toggle-switch on" id="settMs" onclick="toggleSetting('ms')"></div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">High Contrast</span>
+        <div class="toggle-switch" id="settHC" onclick="toggleHC()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">TIMER DEFAULTS</div>
+      <div class="settings-row">
+        <span class="settings-key">Default Work (min)</span>
+        <input class="time-input" type="number" id="settWork" value="25" min="1" max="120">
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">Default Break (min)</span>
+        <input class="time-input" type="number" id="settBreak" value="5" min="1" max="60">
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">Alarm Volume</span>
+        <input type="range" id="settVol" class="range-input" min="0" max="1" step="0.05" value="0.5">
+      </div>
+      <button class="btn btn-accent" style="margin-top:12px" onclick="saveSettings()">SAVE SETTINGS</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">KEYBOARD SHORTCUTS</div>
+      <div class="shortcuts-grid">
+        <div class="shortcut-item"><span class="shortcut-key">F</span><span class="shortcut-desc">Fullscreen clock</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">Space</span><span class="shortcut-desc">Start/pause stopwatch</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">L</span><span class="shortcut-desc">Lap stopwatch</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">R</span><span class="shortcut-desc">Reset stopwatch</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">1-9</span><span class="shortcut-desc">Switch sections</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">D</span><span class="shortcut-desc">Toggle dark/light</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">Esc</span><span class="shortcut-desc">Exit fullscreen</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">N</span><span class="shortcut-desc">Request notifications</span></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ============================================================
+   NEXUS Time & Geo Dashboard — Vanilla JS
+============================================================ */
+
+// ===== STATE =====
+const STATE = {
+  use12h: true,
+  showMs: true,
+  showSec: true,
+  theme: 'dark',
+  hc: false,
+  sessionStart: Date.now(),
+  alarms: [],
+  laps: [],
+  swRunning: false,
+  swStart: 0,
+  swElapsed: 0,
+  swInterval: null,
+  cdRunning: false,
+  cdPaused: false,
+  cdTotal: 0,
+  cdRemain: 0,
+  cdStart: 0,
+  cdInterval: null,
+  pomRunning: false,
+  pomPaused: false,
+  pomMode: 'work',
+  pomSessions: 0,
+  pomInterval: null,
+  pomElapsed: 0,
+  pomTotal: 0,
+  gpsCoords: [],
+  gpsRecording: false,
+  gpsWatcher: null,
+  gpsStart: null,
+  locWatcher: null,
+  lastLat: null,
+  lastLon: null,
+  fps: 0,
+  fpsFrames: 0,
+  fpsLast: Date.now(),
+  pomCompletions: 0,
+  calYear: new Date().getFullYear(),
+  calMonth: new Date().getMonth(),
+  compassAlpha: 0,
+};
+
+const HOLIDAYS = {
+  '01-26': 'Republic Day',
+  '08-15': 'Independence Day',
+  '10-02': 'Gandhi Jayanti',
+  '12-25': 'Christmas',
+  '01-01': "New Year's Day",
+  '05-01': 'Labour Day',
+  '11-14': 'Children\'s Day',
+  '10-31': 'Sardar Patel Jayanti',
+  '04-14': 'Ambedkar Jayanti',
+  '03-21': 'Holi (approx)',
+  '10-24': 'Dussehra (approx)',
+  '11-12': 'Diwali (approx)',
+};
+
+const TIMEZONES = [
+  { name:'India', tz:'Asia/Kolkata' },
+  { name:'UTC', tz:'UTC' },
+  { name:'New York', tz:'America/New_York' },
+  { name:'London', tz:'Europe/London' },
+  { name:'Tokyo', tz:'Asia/Tokyo' },
+  { name:'Sydney', tz:'Australia/Sydney' },
+];
+
+const WORLD_CLOCKS = [
+  { name:'India 🇮🇳', tz:'Asia/Kolkata' },
+  { name:'USA 🇺🇸', tz:'America/New_York' },
+  { name:'UK 🇬🇧', tz:'Europe/London' },
+  { name:'Japan 🇯🇵', tz:'Asia/Tokyo' },
+  { name:'Australia 🇦🇺', tz:'Australia/Sydney' },
+  { name:'Germany 🇩🇪', tz:'Europe/Berlin' },
+  { name:'UAE 🇦🇪', tz:'Asia/Dubai' },
+];
+
+// ===== LOAD SETTINGS =====
+function loadSettings() {
+  const s = JSON.parse(localStorage.getItem('nexus_settings') || '{}');
+  STATE.use12h = s.use12h !== undefined ? s.use12h : true;
+  STATE.showMs = s.showMs !== undefined ? s.showMs : true;
+  STATE.showSec = s.showSec !== undefined ? s.showSec : true;
+  STATE.theme = s.theme || 'dark';
+  STATE.hc = s.hc || false;
+  STATE.alarms = JSON.parse(localStorage.getItem('nexus_alarms') || '[]');
+  applyThemeEl();
+}
+function saveSettings() {
+  const s = {
+    use12h: STATE.use12h,
+    showMs: STATE.showMs,
+    showSec: STATE.showSec,
+    theme: STATE.theme,
+    hc: STATE.hc,
+  };
+  localStorage.setItem('nexus_settings', JSON.stringify(s));
+  localStorage.setItem('nexus_alarms', JSON.stringify(STATE.alarms));
+  showToast('Settings Saved','Your preferences have been saved.');
+}
+function applySettings() {
+  STATE.use12h = document.getElementById('settFmt').value === '12';
+}
+function toggleSetting(key) {
+  if (key === 'ms') {
+    STATE.showMs = !STATE.showMs;
+    document.getElementById('settMs').classList.toggle('on', STATE.showMs);
+  } else if (key === 'seconds') {
+    STATE.showSec = !STATE.showSec;
+    document.getElementById('settSeconds').classList.toggle('on', STATE.showSec);
+  }
+}
+function applyThemeEl() {
+  document.body.setAttribute('data-theme', STATE.theme);
+  document.body.setAttribute('data-hc', STATE.hc ? 'true' : 'false');
+}
+function toggleTheme(t) {
+  STATE.theme = t;
+  applyThemeEl();
+  localStorage.setItem('nexus_settings', JSON.stringify({...JSON.parse(localStorage.getItem('nexus_settings')||'{}'), theme:t}));
+}
+function toggleHC() {
+  STATE.hc = !STATE.hc;
+  applyThemeEl();
+  document.getElementById('settHC').classList.toggle('on', STATE.hc);
+}
+
+// ===== NAV =====
+const SECTIONS = ['clock','location','sensors','timers','alarms','calendar','world','astro','system','gps','stats','settings'];
+function showSection(id) {
+  SECTIONS.forEach(s => {
+    document.getElementById('section-'+s)?.classList.remove('active');
+  });
+  document.querySelectorAll('.nav-tab').forEach((t,i) => t.classList.remove('active'));
+  document.getElementById('section-'+id)?.classList.add('active');
+  const idx = SECTIONS.indexOf(id);
+  document.querySelectorAll('.nav-tab')[idx]?.classList.add('active');
+}
+
+// ===== CLOCK UPDATE =====
+function pad(n,d=2) { return String(n).padStart(d,'0'); }
+function formatTime(d, use12h) {
+  let h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+  let ampm = '';
+  if (use12h) {
+    ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+  }
+  return { h:pad(h), m:pad(m), s:pad(s), ampm };
+}
+function getDayOfYear(d) {
+  const start = new Date(d.getFullYear(),0,0);
+  return Math.floor((d - start) / 86400000);
+}
+function getWeekNum(d) {
+  const d2 = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = d2.getUTCDay() || 7;
+  d2.setUTCDate(d2.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d2.getUTCFullYear(),0,1));
+  return Math.ceil(((d2 - yearStart) / 86400000 + 1) / 7);
+}
+function isLeap(y) { return (y%4===0&&y%100!==0)||y%400===0; }
+function gmtOffsetStr(d) {
+  const off = -d.getTimezoneOffset();
+  const sign = off>=0 ? '+' : '-';
+  const h = pad(Math.floor(Math.abs(off)/60));
+  const m = pad(Math.abs(off)%60);
+  return `GMT${sign}${h}:${m}`;
+}
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function updateClock() {
+  const now = new Date();
+  const {h,m,s,ampm} = formatTime(now, STATE.use12h);
+  const ms = pad(now.getMilliseconds(),3);
+
+  // Header
+  document.getElementById('headerTime').textContent = `${h}:${m}:${s}`;
+
+  // Digital
+  const secPart = STATE.showSec ? `:${s}` : '';
+  document.getElementById('digitalClock').innerHTML = `${h}:${m}${secPart}<span class="ampm-badge" ${STATE.use12h?'':'style="display:none"'}>${ampm}</span>`;
+  document.getElementById('digitalMs').textContent = STATE.showMs ? `·${ms}` : '';
+  document.getElementById('digitalDate').textContent = `${DAYS[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+  document.getElementById('ampmBadge') && (document.getElementById('ampmBadge').style.display = STATE.use12h ? '' : 'none');
+
+  // Date info
+  document.getElementById('dayName').textContent = DAYS[now.getDay()];
+  document.getElementById('fullDate').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  document.getElementById('monthName').textContent = MONTHS[now.getMonth()];
+  document.getElementById('yearNum').textContent = now.getFullYear();
+  document.getElementById('dayOfYear').textContent = getDayOfYear(now);
+  document.getElementById('weekNum').textContent = getWeekNum(now);
+  document.getElementById('leapYear').textContent = isLeap(now.getFullYear()) ? 'YES ✓' : 'NO';
+
+  // Time info
+  document.getElementById('utcTime').textContent = now.toUTCString().split(' ')[4]+' UTC';
+  document.getElementById('unixStamp').textContent = Math.floor(now.getTime()/1000);
+  document.getElementById('tzName').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  document.getElementById('gmtOffset').textContent = gmtOffsetStr(now);
+  const up = Math.floor((Date.now()-STATE.sessionStart)/1000);
+  document.getElementById('sessionUp').textContent = formatDuration(up);
+
+  // Analog
+  drawAnalog('analogSvg', now);
+  drawAnalog('fsAnalog', now);
+
+  // Fullscreen
+  document.getElementById('fsClock').textContent = `${h}:${m}:${s}`;
+  document.getElementById('fsDate').textContent = `${DAYS[now.getDay()]} · ${MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+
+  // Timezone clocks
+  updateTZClocks(now);
+  updateWorldClocks(now);
+
+  // Check alarms
+  checkAlarms(now);
+
+  // Session up for stats
+  document.getElementById('statUptime').textContent = formatDuration(up);
+  document.getElementById('sessionUp').textContent = formatDuration(up);
+  document.getElementById('statSessions').textContent = '1';
+}
+
+function toggle12h() {
+  STATE.use12h = !STATE.use12h;
+  document.getElementById('fmtBtn').textContent = STATE.use12h ? '24H' : '12H';
+}
+function toggleMs() {
+  STATE.showMs = !STATE.showMs;
+  document.getElementById('msBtn').textContent = STATE.showMs ? 'MS' : '···';
+}
+
+// ===== ANALOG CLOCK =====
+function drawAnalog(svgId, now) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const cx=100, cy=100, r=90;
+  const h = now.getHours() % 12;
+  const m = now.getMinutes();
+  const s = now.getSeconds();
+  const ms = now.getMilliseconds();
+
+  const hAngle = ((h + m/60 + s/3600) / 12) * 360;
+  const mAngle = ((m + s/60) / 60) * 360;
+  const sAngle = ((s + ms/1000) / 60) * 360;
+
+  function toXY(angle, len) {
+    const rad = (angle - 90) * Math.PI / 180;
+    return { x: cx + len * Math.cos(rad), y: cy + len * Math.sin(rad) };
+  }
+
+  let inner = '';
+  // Ticks
+  for(let i=0;i<60;i++){
+    const a = i*6;
+    const outer = 88, inner2 = i%5===0 ? 76 : 83;
+    const p1 = toXY(a, outer), p2 = toXY(a, inner2);
+    const stroke = i%5===0 ? 'var(--accent)' : 'rgba(0,200,255,0.3)';
+    const sw = i%5===0 ? 2 : 1;
+    inner += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  }
+  // Numbers
+  for(let i=1;i<=12;i++){
+    const a = i*30;
+    const p = toXY(a, 70);
+    inner += `<text x="${p.x}" y="${p.y}" text-anchor="middle" dominant-baseline="central" font-size="9" fill="var(--text-secondary)" font-family="Orbitron,monospace">${i}</text>`;
+  }
+  // Hour hand
+  const hp = toXY(hAngle, 52);
+  inner += `<line x1="${cx}" y1="${cy}" x2="${hp.x}" y2="${hp.y}" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>`;
+  // Minute hand
+  const mp = toXY(mAngle, 68);
+  inner += `<line x1="${cx}" y1="${cy}" x2="${mp.x}" y2="${mp.y}" stroke="var(--text-primary)" stroke-width="2.5" stroke-linecap="round"/>`;
+  // Second hand
+  const sp = toXY(sAngle, 75), sback = toXY(sAngle+180, 20);
+  inner += `<line x1="${sback.x}" y1="${sback.y}" x2="${sp.x}" y2="${sp.y}" stroke="var(--danger)" stroke-width="1.5" stroke-linecap="round"/>`;
+  // Center dot
+  inner += `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--accent)"/>`;
+  inner += `<circle cx="${cx}" cy="${cy}" r="2" fill="var(--bg-primary)"/>`;
+  // Face
+  svg.innerHTML = `
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--bg-card)" stroke="var(--border-color)" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.3"/>
+    ${inner}`;
+}
+
+// ===== TIMEZONE CLOCKS =====
+function initTZGrid() {
+  const grid = document.getElementById('tzGrid');
+  grid.innerHTML = TIMEZONES.map((tz,i) =>
+    `<div class="card tz-card">
+      <div class="tz-name">${tz.name}</div>
+      <div class="tz-time" id="tz-${i}">--:--:--</div>
+      <div class="tz-date" id="tzd-${i}">---</div>
+    </div>`
+  ).join('');
+}
+function updateTZClocks(now) {
+  TIMEZONES.forEach((tz, i) => {
+    try {
+      const opts = { timeZone: tz.tz, hour:'2-digit', minute:'2-digit', second:'2-digit', hour12: STATE.use12h };
+      const dateOpts = { timeZone: tz.tz, month:'short', day:'numeric' };
+      const hourOpts = { timeZone: tz.tz, hour:'numeric', hour12:false };
+      const hour = parseInt(new Intl.DateTimeFormat('en',hourOpts).format(now));
+      const isDay = hour >= 6 && hour < 20;
+      const indicator = `<span class="day-night-indicator ${isDay?'day':'night'}-indicator"></span>`;
+      const el = document.getElementById('tz-'+i);
+      const del = document.getElementById('tzd-'+i);
+      if(el) el.innerHTML = new Intl.DateTimeFormat('en',opts).format(now) + indicator;
+      if(del) del.textContent = new Intl.DateTimeFormat('en',dateOpts).format(now);
+    } catch(e) {}
+  });
+}
+
+// ===== WORLD CLOCKS =====
+function initWorldGrid() {
+  const grid = document.getElementById('worldGrid');
+  grid.innerHTML = WORLD_CLOCKS.map((tz,i) =>
+    `<div class="card tz-card">
+      <div class="tz-name">${tz.name}</div>
+      <div class="tz-time" id="wc-${i}">--:--:--</div>
+      <div class="tz-date" id="wcd-${i}">---</div>
+    </div>`
+  ).join('');
+}
+function updateWorldClocks(now) {
+  WORLD_CLOCKS.forEach((tz, i) => {
+    try {
+      const opts = { timeZone: tz.tz, hour:'2-digit', minute:'2-digit', second:'2-digit', hour12: STATE.use12h };
+      const dateOpts = { timeZone: tz.tz, weekday:'short', month:'short', day:'numeric' };
+      const hourOpts = { timeZone: tz.tz, hour:'numeric', hour12:false };
+      const hour = parseInt(new Intl.DateTimeFormat('en',hourOpts).format(now));
+      const isDay = hour >= 6 && hour < 20;
+      const indicator = `<span class="day-night-indicator ${isDay?'day':'night'}-indicator"></span>`;
+      const el = document.getElementById('wc-'+i);
+      const del = document.getElementById('wcd-'+i);
+      if(el) el.innerHTML = new Intl.DateTimeFormat('en',opts).format(now) + indicator;
+      if(del) del.textContent = new Intl.DateTimeFormat('en',dateOpts).format(now);
+    } catch(e) {}
+  });
+}
+
+// ===== STOPWATCH =====
+function swStart() {
+  if (STATE.swRunning) {
+    STATE.swRunning = false;
+    STATE.swElapsed += Date.now() - STATE.swStart;
+    clearInterval(STATE.swInterval);
+    document.getElementById('swStartBtn').textContent = '▶';
+    document.getElementById('swLapBtn').disabled = true;
+  } else {
+    STATE.swRunning = true;
+    STATE.swStart = Date.now();
+    document.getElementById('swStartBtn').textContent = '⏸';
+    document.getElementById('swLapBtn').disabled = false;
+    STATE.swInterval = setInterval(updateSw, 33);
+  }
+}
+function updateSw() {
+  const total = STATE.swElapsed + (STATE.swRunning ? Date.now()-STATE.swStart : 0);
+  document.getElementById('swDisplay').textContent = formatMs(total);
+}
+function swLap() {
+  const total = STATE.swElapsed + (Date.now()-STATE.swStart);
+  STATE.laps.push({ n: STATE.laps.length+1, t: total });
+  renderLaps();
+  document.getElementById('statLaps').textContent = STATE.laps.length;
+}
+function swReset() {
+  STATE.swRunning = false;
+  clearInterval(STATE.swInterval);
+  STATE.swElapsed = 0;
+  STATE.swStart = 0;
+  document.getElementById('swDisplay').textContent = '00:00:00.000';
+  document.getElementById('swStartBtn').textContent = '▶';
+  document.getElementById('swLapBtn').disabled = true;
+}
+function renderLaps() {
+  const list = document.getElementById('lapList');
+  list.innerHTML = STATE.laps.slice().reverse().map(l =>
+    `<div class="lap-item"><span style="color:var(--text-secondary)">LAP ${l.n}</span><span style="color:var(--accent)">${formatMs(l.t)}</span></div>`
+  ).join('');
+}
+function formatMs(ms) {
+  const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000), s = Math.floor((ms%60000)/1000), mi = Math.floor((ms%1000));
+  return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(mi,3)}`;
+}
+function formatDuration(sec) {
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  if(h>0) return `${h}h ${m}m ${s}s`;
+  if(m>0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+function exportLaps(fmt) {
+  if(!STATE.laps.length) { showToast('No Laps','Record some laps first.'); return; }
+  let content = '', mime = 'text/plain', ext = fmt;
+  if(fmt==='txt') content = STATE.laps.map(l=>`Lap ${l.n}: ${formatMs(l.t)}`).join('\n');
+  if(fmt==='json') { content = JSON.stringify(STATE.laps.map(l=>({lap:l.n, time:formatMs(l.t), ms:l.t})),null,2); mime='application/json'; }
+  if(fmt==='csv') content = 'Lap,Time,Milliseconds\n' + STATE.laps.map(l=>`${l.n},${formatMs(l.t)},${l.t}`).join('\n');
+  downloadFile(content, `laps.${ext}`, mime);
+}
+
+// ===== COUNTDOWN =====
+function cdStart() {
+  if (STATE.cdRunning && !STATE.cdPaused) return;
+  if (!STATE.cdRunning) {
+    const h = parseInt(document.getElementById('cdH').value)||0;
+    const m = parseInt(document.getElementById('cdM').value)||0;
+    const s = parseInt(document.getElementById('cdS').value)||0;
+    STATE.cdTotal = (h*3600+m*60+s)*1000;
+    STATE.cdRemain = STATE.cdTotal;
+    if(STATE.cdTotal===0) return;
+  }
+  STATE.cdRunning = true;
+  STATE.cdPaused = false;
+  STATE.cdStart = Date.now();
+  document.getElementById('cdStartBtn').disabled = true;
+  document.getElementById('cdPauseBtn').disabled = false;
+  STATE.cdInterval = setInterval(updateCd, 100);
+}
+function updateCd() {
+  const elapsed = Date.now() - STATE.cdStart;
+  STATE.cdRemain = Math.max(0, (STATE.cdTotal) - elapsed + (STATE.cdTotal - STATE.cdRemain - (STATE.cdStart - (Date.now()-elapsed) + (Date.now()-elapsed))));
+  // Simpler approach:
+  const rem = STATE.cdRemain - (Date.now() - STATE.cdStart);
+  const r = Math.max(0, rem);
+  const h = Math.floor(r/3600000), m = Math.floor((r%3600000)/60000), s = Math.floor((r%60000)/1000);
+  const el = document.getElementById('cdDisplay');
+  el.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  el.className = r===0 ? 'countdown-display countdown-done' : 'countdown-display';
+  // Ring
+  const pct = STATE.cdTotal ? r/(STATE.cdTotal) : 0;
+  document.getElementById('cdRingFill').setAttribute('stroke-dashoffset', 327*(1-pct));
+  if(r<=0) {
+    clearInterval(STATE.cdInterval);
+    STATE.cdRunning = false;
+    document.getElementById('cdStartBtn').disabled = false;
+    playAlarmSound();
+    showToast('⏰ COUNTDOWN DONE','Timer has completed!');
+    sendNotification('Countdown Complete','Your countdown timer has finished!');
+  }
+}
+function cdPause() {
+  if(STATE.cdRunning) {
+    clearInterval(STATE.cdInterval);
+    STATE.cdRemain = STATE.cdRemain - (Date.now()-STATE.cdStart);
+    STATE.cdTotal = STATE.cdRemain;
+    STATE.cdRunning = false;
+    STATE.cdPaused = true;
+    document.getElementById('cdStartBtn').disabled = false;
+    document.getElementById('cdPauseBtn').disabled = true;
+  }
+}
+function cdReset() {
+  clearInterval(STATE.cdInterval);
+  STATE.cdRunning = false;
+  STATE.cdPaused = false;
+  STATE.cdRemain = 0;
+  STATE.cdTotal = 0;
+  document.getElementById('cdDisplay').textContent = '00:00:00';
+  document.getElementById('cdDisplay').className = 'countdown-display';
+  document.getElementById('cdRingFill').setAttribute('stroke-dashoffset', 0);
+  document.getElementById('cdStartBtn').disabled = false;
+  document.getElementById('cdPauseBtn').disabled = true;
+}
+
+// ===== POMODORO =====
+const POM_MODES = ['work','break','longbreak'];
+function pomDuration(mode) {
+  if(mode==='work') return (parseInt(document.getElementById('pomWorkDur').value)||25)*60;
+  if(mode==='break') return (parseInt(document.getElementById('pomBreakDur').value)||5)*60;
+  return 15*60;
+}
+function pomStart() {
+  if(STATE.pomRunning && !STATE.pomPaused) return;
+  if(!STATE.pomRunning) {
+    STATE.pomTotal = pomDuration(STATE.pomMode);
+    STATE.pomElapsed = 0;
+  }
+  STATE.pomRunning = true;
+  STATE.pomPaused = false;
+  const startTime = Date.now() - STATE.pomElapsed*1000;
+  document.getElementById('pomStartBtn').disabled = true;
+  document.getElementById('pomPauseBtn').disabled = false;
+  STATE.pomInterval = setInterval(() => {
+    STATE.pomElapsed = (Date.now()-startTime)/1000;
+    const rem = Math.max(0, STATE.pomTotal - STATE.pomElapsed);
+    const m = Math.floor(rem/60), s = Math.floor(rem%60);
+    document.getElementById('pomDisplay').textContent = `${pad(m)}:${pad(s)}`;
+    const pct = 1 - rem/STATE.pomTotal;
+    document.getElementById('pomRingFill').setAttribute('stroke-dashoffset', 327*(1-pct));
+    if(rem<=0) {
+      clearInterval(STATE.pomInterval);
+      STATE.pomRunning = false;
+      if(STATE.pomMode==='work') {
+        STATE.pomSessions++;
+        STATE.pomCompletions++;
+        document.getElementById('pomSessions').textContent = STATE.pomSessions;
+        document.getElementById('statPom').textContent = STATE.pomCompletions;
+        pomNextMode();
+        showToast('🍅 POMODORO DONE!','Time for a break!');
+        sendNotification('Pomodoro Complete','Work session complete! Take a break.');
+      } else {
+        pomNextMode();
+        showToast('Break Over','Time to work!');
+      }
+      playAlarmSound(0.3);
+      renderSessionDots();
+      document.getElementById('pomStartBtn').disabled = false;
+      document.getElementById('pomPauseBtn').disabled = true;
+    }
+  }, 100);
+}
+function pomNextMode() {
+  if(STATE.pomMode==='work') {
+    STATE.pomMode = STATE.pomSessions % 4 === 0 ? 'longbreak' : 'break';
+  } else {
+    STATE.pomMode = 'work';
+  }
+  document.getElementById('pomMode').textContent = STATE.pomMode==='work'?'WORK SESSION':STATE.pomMode==='break'?'SHORT BREAK':'LONG BREAK';
+  STATE.pomTotal = pomDuration(STATE.pomMode);
+  STATE.pomElapsed = 0;
+  const rem = STATE.pomTotal;
+  document.getElementById('pomDisplay').textContent = `${pad(Math.floor(rem/60))}:${pad(rem%60)}`;
+  document.getElementById('pomRingFill').setAttribute('stroke-dashoffset', 327);
+}
+function pomPause() {
+  clearInterval(STATE.pomInterval);
+  STATE.pomPaused = true;
+  STATE.pomRunning = false;
+  document.getElementById('pomStartBtn').disabled = false;
+  document.getElementById('pomPauseBtn').disabled = true;
+}
+function pomReset() {
+  clearInterval(STATE.pomInterval);
+  STATE.pomRunning = false;
+  STATE.pomPaused = false;
+  STATE.pomElapsed = 0;
+  STATE.pomMode = 'work';
+  STATE.pomSessions = 0;
+  document.getElementById('pomMode').textContent = 'WORK SESSION';
+  document.getElementById('pomSessions').textContent = '0';
+  const dur = pomDuration('work');
+  document.getElementById('pomDisplay').textContent = `${pad(Math.floor(dur/60))}:${pad(dur%60)}`;
+  document.getElementById('pomRingFill').setAttribute('stroke-dashoffset', 327);
+  document.getElementById('pomStartBtn').disabled = false;
+  document.getElementById('pomPauseBtn').disabled = true;
+  renderSessionDots();
+}
+function pomSkip() {
+  clearInterval(STATE.pomInterval);
+  STATE.pomRunning = false;
+  STATE.pomPaused = false;
+  pomNextMode();
+  document.getElementById('pomStartBtn').disabled = false;
+  document.getElementById('pomPauseBtn').disabled = true;
+}
+function renderSessionDots() {
+  const el = document.getElementById('sessionDots');
+  const dots = [];
+  for(let i=0;i<4;i++) {
+    dots.push(`<div class="session-dot ${i<STATE.pomSessions%4?'filled':''}"></div>`);
+  }
+  el.innerHTML = dots.join('');
+}
+
+// ===== ALARMS =====
+let alarmCheckInterval = null;
+function addAlarm() {
+  const t = document.getElementById('alarmTime').value;
+  const l = document.getElementById('alarmLabel').value || 'Alarm';
+  if(!t) { showToast('Time Required','Please select a time for the alarm.'); return; }
+  STATE.alarms.push({ id: Date.now(), time: t, label: l, enabled: true, ringing: false });
+  renderAlarms();
+  document.getElementById('statAlarms').textContent = STATE.alarms.length;
+  localStorage.setItem('nexus_alarms', JSON.stringify(STATE.alarms));
+  showToast('Alarm Set',`Alarm set for ${t}`);
+}
+function renderAlarms() {
+  const list = document.getElementById('alarmList');
+  if(!STATE.alarms.length) {
+    list.innerHTML = '<div style="text-align:center;color:var(--text-muted);font-family:var(--font-mono);font-size:0.85rem;padding:20px">No alarms set</div>';
+    return;
+  }
+  list.innerHTML = STATE.alarms.map(a =>
+    `<div class="alarm-item ${a.enabled?'active':''} ${a.ringing?'ringing':''}" id="alarm-${a.id}">
+      <div>
+        <div class="alarm-time">${a.time}</div>
+        <div class="alarm-label">${a.label}</div>
+      </div>
+      <div class="toggle-switch ${a.enabled?'on':''}" onclick="toggleAlarm(${a.id})"></div>
+      ${a.ringing ? `<button class="btn btn-sm" onclick="snoozeAlarm(${a.id})">💤</button>` : ''}
+      <button class="btn btn-danger btn-sm" onclick="deleteAlarm(${a.id})">✕</button>
+    </div>`
+  ).join('');
+}
+function toggleAlarm(id) {
+  const a = STATE.alarms.find(a=>a.id===id);
+  if(a) a.enabled = !a.enabled;
+  renderAlarms();
+  localStorage.setItem('nexus_alarms', JSON.stringify(STATE.alarms));
+}
+function deleteAlarm(id) {
+  STATE.alarms = STATE.alarms.filter(a=>a.id!==id);
+  renderAlarms();
+  document.getElementById('statAlarms').textContent = STATE.alarms.length;
+  localStorage.setItem('nexus_alarms', JSON.stringify(STATE.alarms));
+}
+function snoozeAlarm(id) {
+  const a = STATE.alarms.find(a=>a.id===id);
+  if(!a) return;
+  a.ringing = false;
+  const now = new Date();
+  now.setMinutes(now.getMinutes()+5);
+  a.time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  showToast('Snoozed 5min', `Alarm rescheduled to ${a.time}`);
+  renderAlarms();
+  localStorage.setItem('nexus_alarms', JSON.stringify(STATE.alarms));
+}
+function checkAlarms(now) {
+  const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const sec = now.getSeconds();
+  STATE.alarms.forEach(a => {
+    if(a.enabled && a.time === hhmm && sec === 0 && !a.ringing) {
+      a.ringing = true;
+      renderAlarms();
+      playAlarmSound();
+      showToast(`🔔 ALARM: ${a.label}`, a.time, 10000);
+      sendNotification(`Alarm: ${a.label}`, `Your alarm for ${a.time} is ringing!`);
+    }
+  });
+}
+function playAlarmSound(vol=null) {
+  try {
+    const v = vol !== null ? vol : parseFloat(document.getElementById('alarmVolume')?.value || 0.5);
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const beep = (freq, start, dur) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(v, ctx.currentTime+start);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+start+dur);
+      osc.start(ctx.currentTime+start);
+      osc.stop(ctx.currentTime+start+dur+0.01);
+    };
+    beep(880, 0, 0.2); beep(1100, 0.25, 0.2); beep(880, 0.5, 0.2); beep(1320, 0.75, 0.4);
+  } catch(e) {}
+}
+
+// ===== CALENDAR =====
+const HOLIDAY_MAP = {};
+Object.entries(HOLIDAYS).forEach(([k,v]) => {
+  const [mm,dd] = k.split('-');
+  HOLIDAY_MAP[k] = v;
+});
+function renderCalendar() {
+  const y = STATE.calYear, m = STATE.calMonth;
+  const first = new Date(y, m, 1);
+  const last = new Date(y, m+1, 0);
+  const today = new Date();
+  document.getElementById('calMonthLabel').textContent = `${MONTHS[m]} ${y}`;
+  let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-header-cell">${d}</div>`).join('');
+  // Empty cells before first
+  let startDay = first.getDay();
+  for(let i=0;i<startDay;i++) html += '<div class="cal-cell other-month"></div>';
+  for(let d=1;d<=last.getDate();d++) {
+    const isToday = d===today.getDate() && m===today.getMonth() && y===today.getFullYear();
+    const dateKey = `${pad(m+1)}-${pad(d)}`;
+    const isHoliday = !!HOLIDAY_MAP[dateKey];
+    const weekNum = getWeekNum(new Date(y,m,d));
+    html += `<div class="cal-cell ${isToday?'today':''} ${isHoliday?'holiday':''}">
+      ${d}
+      <span class="cal-week-num">${startDay===0?'W'+weekNum:''}</span>
+    </div>`;
+    startDay = (startDay+1)%7;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+  // Holidays
+  const month = pad(m+1);
+  const hl = Object.entries(HOLIDAY_MAP).filter(([k])=>k.startsWith(month+'-')).map(([k,v])=>`<div style="padding:4px 0;border-bottom:1px solid var(--border-color);display:flex;gap:8px"><span style="color:var(--accent);font-family:var(--font-mono)">${k.split('-')[1]}</span><span>${v}</span></div>`).join('');
+  document.getElementById('holidayList').innerHTML = hl || '<div style="color:var(--text-muted)">No holidays this month</div>';
+}
+function calPrev() { STATE.calMonth--; if(STATE.calMonth<0){STATE.calMonth=11;STATE.calYear--;} renderCalendar(); }
+function calNext() { STATE.calMonth++; if(STATE.calMonth>11){STATE.calMonth=0;STATE.calYear++;} renderCalendar(); }
+
+// ===== GEOLOCATION =====
+function startTracking() {
+  if(!navigator.geolocation) {
+    document.getElementById('locStatus').textContent = 'Geolocation not supported';
+    document.getElementById('locStatus').className = 'location-status err';
+    return;
+  }
+  document.getElementById('locStatus').textContent = 'TRACKING ACTIVE...';
+  document.getElementById('locStatus').className = 'location-status pending';
+  STATE.locWatcher = navigator.geolocation.watchPosition(onLocSuccess, onLocError, {
+    enableHighAccuracy: true, maximumAge: 0, timeout: 10000
+  });
+}
+function stopTracking() {
+  if(STATE.locWatcher !== null) {
+    navigator.geolocation.clearWatch(STATE.locWatcher);
+    STATE.locWatcher = null;
+    document.getElementById('locStatus').textContent = 'TRACKING STOPPED';
+    document.getElementById('locStatus').className = 'location-status';
+  }
+}
+function refreshLocation() {
+  if(!navigator.geolocation) return;
+  document.getElementById('locStatus').textContent = 'REFRESHING...';
+  document.getElementById('locStatus').className = 'location-status pending';
+  navigator.geolocation.getCurrentPosition(onLocSuccess, onLocError, { enableHighAccuracy:true, timeout:10000 });
+}
+function onLocSuccess(pos) {
+  const c = pos.coords;
+  STATE.lastLat = c.latitude;
+  STATE.lastLon = c.longitude;
+  document.getElementById('locStatus').textContent = '✓ LOCATION ACQUIRED';
+  document.getElementById('locStatus').className = 'location-status ok';
+  document.getElementById('locLat').textContent = c.latitude.toFixed(6);
+  document.getElementById('locLon').textContent = c.longitude.toFixed(6);
+  document.getElementById('locAcc').textContent = c.accuracy ? `±${c.accuracy.toFixed(1)}m` : '—';
+  document.getElementById('locAlt').textContent = c.altitude ? `${c.altitude.toFixed(1)}m` : '—';
+  document.getElementById('locAltAcc').textContent = c.altitudeAccuracy ? `±${c.altitudeAccuracy.toFixed(1)}m` : '—';
+  document.getElementById('locSpeed').textContent = c.speed ? `${(c.speed*3.6).toFixed(1)} km/h` : '—';
+  document.getElementById('locHeading').textContent = c.heading ? `${c.heading.toFixed(1)}°` : '—';
+  document.getElementById('locTimestamp').textContent = new Date(pos.timestamp).toLocaleTimeString();
+  document.getElementById('dmsLat').textContent = toDMS(c.latitude, 'lat');
+  document.getElementById('dmsLon').textContent = toDMS(c.longitude, 'lon');
+  updateSunData(c.latitude, c.longitude);
+}
+function onLocError(err) {
+  const msgs = {1:'Permission denied',2:'Position unavailable',3:'Timeout'};
+  document.getElementById('locStatus').textContent = '✕ ' + (msgs[err.code]||'Unknown error');
+  document.getElementById('locStatus').className = 'location-status err';
+}
+function toDMS(deg, type) {
+  const abs = Math.abs(deg);
+  const d = Math.floor(abs), m = Math.floor((abs-d)*60), s = ((abs-d-m/60)*3600).toFixed(1);
+  const dir = type==='lat' ? (deg>=0?'N':'S') : (deg>=0?'E':'W');
+  return `${d}° ${m}' ${s}" ${dir}`;
+}
+
+// ===== COMPASS =====
+function initCompass() {
+  const handler = (e) => {
+    let alpha = e.alpha || 0;
+    if(e.webkitCompassHeading !== undefined) alpha = e.webkitCompassHeading;
+    STATE.compassAlpha = alpha;
+    document.getElementById('oriAlpha').textContent = (e.alpha||0).toFixed(1)+'°';
+    document.getElementById('oriBeta').textContent = (e.beta||0).toFixed(1)+'°';
+    document.getElementById('oriGamma').textContent = (e.gamma||0).toFixed(1)+'°';
+    document.getElementById('compassAngle').textContent = alpha.toFixed(0)+'°';
+    const dirs = ['N','NE','E','SE','S','SW','W','NW','N'];
+    const dir = dirs[Math.round(alpha/45)%8];
+    document.getElementById('compassDir').textContent = dir;
+    document.getElementById('oriStatus').textContent = 'Active ✓';
+    drawCompass(alpha);
+  };
+  if(window.DeviceOrientationEvent) {
+    if(typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(r => {
+        if(r==='granted') window.addEventListener('deviceorientation', handler);
+      }).catch(()=>{
+        document.getElementById('oriStatus').textContent = 'Permission denied';
+        drawCompass(0);
+      });
+    } else {
+      window.addEventListener('deviceorientation', handler);
+    }
+  } else {
+    document.getElementById('oriStatus').textContent = 'Not supported';
+    drawCompass(0);
+  }
+  drawCompass(0);
+}
+function drawCompass(angle) {
+  const svg = document.getElementById('compassSvg');
+  if(!svg) return;
+  const cx=100,cy=100,r=85;
+  const dirs = [{l:'N',a:0},{l:'NE',a:45},{l:'E',a:90},{l:'SE',a:135},{l:'S',a:180},{l:'SW',a:225},{l:'W',a:270},{l:'NW',a:315}];
+  let inner = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--bg-card)" stroke="var(--border-color)" stroke-width="2"/>`;
+  inner += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.2"/>`;
+  // Tick marks
+  for(let i=0;i<36;i++){
+    const a = i*10, rad = (a-90)*Math.PI/180;
+    const inner2 = i%9===0 ? 68 : i%3===0 ? 74 : 78;
+    const x1=cx+(r-2)*Math.cos(rad), y1=cy+(r-2)*Math.sin(rad);
+    const x2=cx+inner2*Math.cos(rad), y2=cy+inner2*Math.sin(rad);
+    inner += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--accent)" stroke-width="${i%9===0?2:0.5}" opacity="${i%9===0?0.8:0.3}"/>`;
+  }
+  // Direction labels
+  dirs.forEach(({l,a}) => {
+    const rad = (a-90)*Math.PI/180;
+    const x=cx+60*Math.cos(rad), y=cy+60*Math.sin(rad);
+    const col = l==='N' ? 'var(--danger)' : 'var(--text-secondary)';
+    inner += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${l.length===1?11:8}" fill="${col}" font-family="Orbitron,monospace" font-weight="${l==='N'?'900':'400'}">${l}</text>`;
+  });
+  // Needle
+  const nRad = (angle-90)*Math.PI/180;
+  const nx=cx+45*Math.cos(nRad), ny=cy+45*Math.sin(nRad);
+  const sRad = (angle+90)*Math.PI/180;
+  const sx=cx+25*Math.cos(sRad), sy=cy+25*Math.sin(sRad);
+  inner += `<line x1="${sx}" y1="${sy}" x2="${nx}" y2="${ny}" stroke="var(--danger)" stroke-width="3" stroke-linecap="round"/>`;
+  inner += `<line x1="${cx}" y1="${cy}" x2="${sx}" y2="${sy}" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round"/>`;
+  inner += `<circle cx="${cx}" cy="${cy}" r="6" fill="var(--danger)"/>`;
+  inner += `<circle cx="${cx}" cy="${cy}" r="3" fill="var(--bg-primary)"/>`;
+  svg.innerHTML = inner;
+}
+
+// ===== BATTERY =====
+function initBattery() {
+  if(!navigator.getBattery) {
+    document.getElementById('batteryPct').textContent = 'N/A';
+    document.getElementById('batLevel').textContent = 'API not supported';
+    return;
+  }
+  navigator.getBattery().then(bat => {
+    const update = () => {
+      const pct = Math.round(bat.level*100);
+      document.getElementById('batteryPct').textContent = pct+'%';
+      document.getElementById('batLevel').textContent = pct+'%';
+      document.getElementById('batCharging').textContent = bat.charging ? '⚡ YES' : 'NO';
+      document.getElementById('batChargeTime').textContent = bat.chargingTime===Infinity ? '—' : formatDuration(bat.chargingTime);
+      document.getElementById('batDischargeTime').textContent = bat.dischargingTime===Infinity ? '—' : formatDuration(bat.dischargingTime);
+      const fill = document.getElementById('batteryFill');
+      fill.style.width = pct+'%';
+      fill.className = 'battery-fill' + (bat.charging?' charging':'') + (pct<=20?' low':'');
+      document.getElementById('chargingIcon').textContent = bat.charging ? '⚡' : pct<=20 ? '🪫' : '🔋';
+      document.getElementById('batteryWarning').style.display = pct<=20&&!bat.charging ? 'block' : 'none';
+      if(pct<=20&&!bat.charging) { showToast('🔋 Low Battery', `Battery at ${pct}%. Please charge.`); sendNotification('Low Battery',`Battery level: ${pct}%`); }
+    };
+    update();
+    bat.addEventListener('chargingchange', update);
+    bat.addEventListener('levelchange', update);
+    bat.addEventListener('chargingtimechange', update);
+    bat.addEventListener('dischargingtimechange', update);
+  });
+}
+
+// ===== SCREEN INFO =====
+function updateSystemInfo() {
+  document.getElementById('screenSize').textContent = `${screen.width}×${screen.height}`;
+  document.getElementById('windowSize').textContent = `${window.innerWidth}×${window.innerHeight}`;
+  document.getElementById('pixelRatio').textContent = window.devicePixelRatio+'x';
+  document.getElementById('colorDepth').textContent = screen.colorDepth+' bit';
+  document.getElementById('browserLang').textContent = navigator.language;
+  document.getElementById('sysPlatform').textContent = navigator.platform || 'Unknown';
+  document.getElementById('cookiesEnabled').textContent = navigator.cookieEnabled ? 'YES' : 'NO';
+  document.getElementById('userAgent').textContent = navigator.userAgent;
+  const online = navigator.onLine;
+  document.getElementById('onlineStatus').innerHTML = `<span class="status-badge ${online?'online':'offline'}"><span class="status-dot ${online?'pulse':''}"></span>${online?'ONLINE':'OFFLINE'}</span>`;
+  document.getElementById('onlineBanner').style.display = online ? 'none' : 'block';
+  updateNetworkInfo();
+}
+function updateNetworkInfo() {
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if(conn) {
+    document.getElementById('netType').textContent = conn.effectiveType || conn.type || '—';
+    document.getElementById('netDownlink').textContent = conn.downlink ? conn.downlink+' Mbps' : '—';
+    document.getElementById('netRTT').textContent = conn.rtt ? conn.rtt+'ms' : '—';
+    document.getElementById('netSaveData').textContent = conn.saveData ? 'YES' : 'NO';
+    const barPct = Math.min(100, (conn.downlink||0)/100*100);
+    document.getElementById('netBar').style.width = barPct+'%';
+  } else {
+    document.getElementById('netType').textContent = 'API not supported';
+  }
+}
+window.addEventListener('online', () => { updateSystemInfo(); showToast('Network','Back online!'); sendNotification('Network','Internet connection restored'); });
+window.addEventListener('offline', () => { updateSystemInfo(); showToast('⚠ Offline','Internet connection lost'); sendNotification('Offline','Internet connection lost'); });
+window.addEventListener('resize', updateSystemInfo);
+
+// ===== MOON =====
+function calcMoon(date) {
+  const year = date.getFullYear(), month = date.getMonth()+1, day = date.getDate();
+  let y=year, m=month, d=day;
+  if(m<3){y--;m+=12;}
+  const a=Math.floor(y/100), b=2-a+Math.floor(a/4);
+  const jd=Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+b-1524.5;
+  const daysSince = jd - 2451549.5;
+  const newMoons = daysSince / 29.53058867;
+  const age = (newMoons - Math.floor(newMoons)) * 29.53058867;
+  const phase = newMoons - Math.floor(newMoons);
+  const illum = Math.round((1-Math.cos(phase*2*Math.PI))/2*100);
+  const emojis = ['🌑','🌒','🌒','🌓','🌔','🌔','🌕','🌖','🌖','🌗','🌘','🌘'];
+  const phaseNames = ['New Moon','Waxing Crescent','Waxing Crescent','First Quarter','Waxing Gibbous','Waxing Gibbous','Full Moon','Waning Gibbous','Waning Gibbous','Last Quarter','Waning Crescent','Waning Crescent'];
+  const idx = Math.floor(phase*12);
+  return { age: age.toFixed(1), phase: phase.toFixed(4), illum, emoji: emojis[idx], phaseName: phaseNames[idx], idx };
+}
+function updateMoon() {
+  const m = calcMoon(new Date());
+  document.getElementById('moonEmoji').textContent = m.emoji;
+  document.getElementById('moonPhaseName').textContent = m.phaseName.toUpperCase();
+  document.getElementById('moonAge').textContent = m.age+' days';
+  document.getElementById('moonIllum').textContent = m.illum+'%';
+  document.getElementById('moonPhaseIdx').textContent = m.phase;
+}
+
+// ===== SUN =====
+function updateSunData(lat, lon) {
+  const now = new Date();
+  const rise = calcSunriseSet(now, lat, lon, true);
+  const set = calcSunriseSet(now, lat, lon, false);
+  const riseMin = rise*60, setMin = set*60;
+  const rh=Math.floor(riseMin/60), rm=Math.floor(riseMin%60);
+  const sh=Math.floor(setMin/60), sm=Math.floor(setMin%60);
+  const noonMin = (riseMin+setMin)/2;
+  const nh=Math.floor(noonMin/60), nm=Math.floor(noonMin%60);
+  const dayLen = setMin - riseMin;
+  const dlh=Math.floor(dayLen/60), dlm=Math.floor(dayLen%60);
+  document.getElementById('sunRise').textContent = `${pad(rh)}:${pad(rm)}`;
+  document.getElementById('sunSet').textContent = `${pad(sh)}:${pad(sm)}`;
+  document.getElementById('solarNoon').textContent = `${pad(nh)}:${pad(nm)}`;
+  document.getElementById('dayLength').textContent = `${dlh}h ${dlm}m`;
+}
+function calcSunriseSet(date, lat, lon, rise) {
+  const D = (date-new Date(date.getFullYear(),0,0))/86400000;
+  const p = Math.PI/180;
+  const declination = -23.45 * Math.cos(p*(360/365*(D+10)));
+  const HA = Math.acos((Math.cos(p*90.833) - Math.sin(p*lat)*Math.sin(p*declination)) / (Math.cos(p*lat)*Math.cos(p*declination))) / p;
+  const UTC = rise ? (720 - 4*(lon+HA)) : (720 - 4*(lon-HA));
+  const offset = -date.getTimezoneOffset();
+  return (UTC + offset) / 60;
+}
+
+// ===== GPS TRACKING =====
+function startGPS() {
+  if(STATE.gpsRecording) return;
+  if(!navigator.geolocation) { showToast('GPS Error','Geolocation not supported'); return; }
+  STATE.gpsRecording = true;
+  STATE.gpsStart = Date.now();
+  document.getElementById('gpsStatus').textContent = 'REC';
+  STATE.gpsWatcher = navigator.geolocation.watchPosition(pos => {
+    const {latitude:lat, longitude:lon} = pos.coords;
+    STATE.gpsCoords.push({ lat, lon, ts: Date.now() });
+    document.getElementById('gpsPoints').textContent = STATE.gpsCoords.length;
+    document.getElementById('gpsDist').textContent = calcTotalDist();
+    document.getElementById('gpsDuration').textContent = formatDuration(Math.floor((Date.now()-STATE.gpsStart)/1000));
+    document.getElementById('statGPS').textContent = STATE.gpsCoords.length;
+    renderGPSCanvas();
+    document.getElementById('noGpsMsg').style.display = 'none';
+  }, null, { enableHighAccuracy:true, maximumAge:0 });
+}
+function stopGPS() {
+  if(STATE.gpsWatcher!==null) navigator.geolocation.clearWatch(STATE.gpsWatcher);
+  STATE.gpsRecording = false;
+  document.getElementById('gpsStatus').textContent = 'IDLE';
+}
+function clearGPS() {
+  stopGPS();
+  STATE.gpsCoords = [];
+  document.getElementById('gpsPoints').textContent = '0';
+  document.getElementById('gpsDist').textContent = '0m';
+  document.getElementById('noGpsMsg').style.display = 'flex';
+  renderGPSCanvas();
+}
+function calcTotalDist() {
+  let d=0;
+  for(let i=1;i<STATE.gpsCoords.length;i++) d += haversine(STATE.gpsCoords[i-1], STATE.gpsCoords[i]);
+  return d<1000 ? d.toFixed(0)+'m' : (d/1000).toFixed(2)+'km';
+}
+function haversine(a, b) {
+  const R=6371000, p=Math.PI/180;
+  const dLat=(b.lat-a.lat)*p, dLon=(b.lon-a.lon)*p;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function renderGPSCanvas() {
+  const canvas = document.getElementById('gpsCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W; canvas.height = H;
+  ctx.clearRect(0,0,W,H);
+  if(STATE.gpsCoords.length < 2) return;
+  const lats = STATE.gpsCoords.map(c=>c.lat), lons = STATE.gpsCoords.map(c=>c.lon);
+  const minLat=Math.min(...lats), maxLat=Math.max(...lats);
+  const minLon=Math.min(...lons), maxLon=Math.max(...lons);
+  const pad2=20;
+  const scaleX = (lon) => pad2 + (lon-minLon)/(maxLon-minLon||1)*(W-pad2*2);
+  const scaleY = (lat) => H-pad2 - (lat-minLat)/(maxLat-minLat||1)*(H-pad2*2);
+  ctx.beginPath();
+  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00c8ff';
+  ctx.lineWidth = 2;
+  ctx.shadowBlur = 10;
+  ctx.shadowColor = ctx.strokeStyle;
+  STATE.gpsCoords.forEach((c,i) => {
+    const x=scaleX(c.lon), y=scaleY(c.lat);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  // Start dot
+  const s=STATE.gpsCoords[0];
+  ctx.fillStyle='#00ff88';
+  ctx.beginPath();
+  ctx.arc(scaleX(s.lon),scaleY(s.lat),5,0,Math.PI*2);
+  ctx.fill();
+  // End dot
+  const e=STATE.gpsCoords[STATE.gpsCoords.length-1];
+  ctx.fillStyle='var(--danger)';
+  ctx.fillStyle='#ff3366';
+  ctx.beginPath();
+  ctx.arc(scaleX(e.lon),scaleY(e.lat),5,0,Math.PI*2);
+  ctx.fill();
+}
+function exportGPS(fmt) {
+  if(!STATE.gpsCoords.length) { showToast('No Data','No GPS points recorded.'); return; }
+  let content='', mime='text/plain', ext=fmt;
+  if(fmt==='txt') content = STATE.gpsCoords.map((c,i)=>`Point ${i+1}: ${c.lat.toFixed(6)}, ${c.lon.toFixed(6)} @ ${new Date(c.ts).toISOString()}`).join('\n');
+  if(fmt==='json') { content = JSON.stringify(STATE.gpsCoords.map(c=>({lat:c.lat,lon:c.lon,timestamp:new Date(c.ts).toISOString()})),null,2); mime='application/json'; }
+  if(fmt==='csv') content = 'Latitude,Longitude,Timestamp\n'+STATE.gpsCoords.map(c=>`${c.lat},${c.lon},${new Date(c.ts).toISOString()}`).join('\n');
+  downloadFile(content, `gps-track.${ext}`, mime);
+}
+
+// ===== EXPORT ALL =====
+function exportAll(fmt) {
+  const data = {
+    sessionInfo: { start: new Date(STATE.sessionStart).toISOString(), duration: formatDuration(Math.floor((Date.now()-STATE.sessionStart)/1000)) },
+    laps: STATE.laps.map(l=>({lap:l.n, time:formatMs(l.t), ms:l.t})),
+    gpsTrack: STATE.gpsCoords.map(c=>({lat:c.lat,lon:c.lon,timestamp:new Date(c.ts).toISOString()})),
+    alarms: STATE.alarms.map(a=>({time:a.time,label:a.label,enabled:a.enabled})),
+    stats: { pomodoroSessions: STATE.pomSessions, alarmCount: STATE.alarms.length, lapsCount: STATE.laps.length, gpsPoints: STATE.gpsCoords.length }
+  };
+  let content='', mime='text/plain', ext=fmt;
+  if(fmt==='json') { content = JSON.stringify(data,null,2); mime='application/json'; }
+  else if(fmt==='csv') {
+    content = 'NEXUS Dashboard Export\n\nSession Start,'+data.sessionInfo.start+'\n\nLaps\nLap,Time,MS\n'+data.laps.map(l=>l.lap+','+l.time+','+l.ms).join('\n')+'\n\nGPS\nLat,Lon,Timestamp\n'+data.gpsTrack.map(c=>c.lat+','+c.lon+','+c.timestamp).join('\n');
+  } else {
+    content = 'NEXUS Dashboard Export\n================\n\nSession: '+data.sessionInfo.start+'\nDuration: '+data.sessionInfo.duration+'\n\nLaps:\n'+data.laps.map(l=>`Lap ${l.lap}: ${l.time}`).join('\n')+'\n\nGPS Points:\n'+data.gpsTrack.map(c=>`${c.lat}, ${c.lon}`).join('\n')+'\n\nStats:\n'+JSON.stringify(data.stats,null,2);
+  }
+  downloadFile(content, `nexus-export-${Date.now()}.${ext}`, mime);
+}
+
+// ===== NOTIFICATIONS =====
+function requestNotificationPermission() {
+  if(!('Notification' in window)) { showToast('Notifications','Not supported in this browser'); return; }
+  Notification.requestPermission().then(p => showToast('Notifications', p==='granted'?'Notifications enabled!':'Permission denied'));
+}
+function sendNotification(title, body) {
+  if(Notification.permission==='granted') {
+    new Notification(title, { body, icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="%2300c8ff"/></svg>' });
+  }
+}
+
+// ===== TOAST =====
+function showToast(title, msg, duration=4000) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div class="toast-title">${title}</div><div>${msg}</div>`;
+  t.onclick = () => t.remove();
+  c.appendChild(t);
+  setTimeout(() => t.remove(), duration);
+}
+
+// ===== FULLSCREEN =====
+function enterFullscreen() {
+  document.getElementById('fullscreenOverlay').classList.add('visible');
+}
+function exitFullscreen() {
+  document.getElementById('fullscreenOverlay').classList.remove('visible');
+}
+
+// ===== DOWNLOAD =====
+function downloadFile(content, filename, mime='text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type:mime}));
+  a.download = filename;
+  a.click();
+}
+
+// ===== FPS COUNTER =====
+function updateFPS(ts) {
+  STATE.fpsFrames++;
+  if(ts - STATE.fpsLast >= 1000) {
+    STATE.fps = STATE.fpsFrames;
+    STATE.fpsFrames = 0;
+    STATE.fpsLast = ts;
+    document.getElementById('statFPS').textContent = STATE.fps;
+    if(performance.memory) {
+      document.getElementById('statMem').textContent = (performance.memory.usedJSHeapSize/1048576).toFixed(1);
+    }
+  }
+  requestAnimationFrame(updateFPS);
+}
+
+// ===== KEYBOARD SHORTCUTS =====
+document.addEventListener('keydown', e => {
+  if(e.target.tagName==='INPUT') return;
+  switch(e.key.toLowerCase()) {
+    case 'f': enterFullscreen(); break;
+    case ' ': e.preventDefault(); swStart(); break;
+    case 'l': swLap(); break;
+    case 'r': swReset(); break;
+    case 'd': toggleTheme(STATE.theme==='dark'?'light':'dark'); break;
+    case 'escape': exitFullscreen(); break;
+    case 'n': requestNotificationPermission(); break;
+    case '1': showSection('clock'); break;
+    case '2': showSection('location'); break;
+    case '3': showSection('sensors'); break;
+    case '4': showSection('timers'); break;
+    case '5': showSection('alarms'); break;
+    case '6': showSection('calendar'); break;
+    case '7': showSection('world'); break;
+    case '8': showSection('astro'); break;
+    case '9': showSection('system'); break;
+  }
+});
+
+// ===== INIT =====
+function init() {
+  loadSettings();
+  initTZGrid();
+  initWorldGrid();
+  renderCalendar();
+  renderAlarms();
+  renderSessionDots();
+  initCompass();
+  initBattery();
+  updateSystemInfo();
+  updateMoon();
+  setInterval(updateMoon, 60000);
+  setInterval(updateSystemInfo, 5000);
+  // Try to get location for sun calculations
+  if(navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => updateSunData(pos.coords.latitude, pos.coords.longitude));
+  }
+  // Clock loop
+  setInterval(updateClock, 50);
+  updateClock();
+  // FPS
+  requestAnimationFrame(updateFPS);
+  // Network listener
+  if(navigator.connection) navigator.connection.addEventListener('change', updateNetworkInfo);
+  // Welcome toast
+  setTimeout(() => showToast('NEXUS ONLINE','Time & Geo Dashboard loaded successfully.'), 500);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
